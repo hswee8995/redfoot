@@ -1,0 +1,9 @@
+{
+  "name": "Hansik Kitchen — Learn Korean Cooking",
+  "short_name": "Hansik",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fbf7f2",
+  "theme_color": "#c8102e",
+  "icons": [{ "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
