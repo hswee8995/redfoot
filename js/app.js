@@ -82,8 +82,9 @@
   ];
 
   function matches(r) {
-    const q = filterState.q.trim().toLowerCase();
-    if (q && ![r.en, r.ko, r.roman, r.description].some((s) => s.toLowerCase().includes(q))) return false;
+    const norm = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); // "rose" finds "Rosé"
+    const q = norm(filterState.q.trim());
+    if (q && ![r.en, r.ko, r.roman, r.description].some((s) => norm(s).includes(q))) return false;
     switch (filterState.tag) {
       case "quick": return r.time <= 30;
       case "easy": return r.difficulty === 1;

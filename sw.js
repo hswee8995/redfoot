@@ -1,5 +1,5 @@
 // Offline cache: serve from cache, refresh in the background.
-const CACHE = "hansik-v1";
+const CACHE = "hansik-v2";
 const ASSETS = ["./", "index.html", "styles.css", "js/data.js", "js/app.js", "manifest.json", "icons/icon.svg"];
 
 self.addEventListener("install", (e) => {
