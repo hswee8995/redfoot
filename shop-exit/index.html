@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>쇼핑몰 탈퇴 정리함</title>
+<meta name="claude:search" content="가입한 온라인 쇼핑몰을 찾아 한 화면에서 골라 차례로 탈퇴하는 도구. 브라우저 비밀번호 내보내기 파일이나 메일 발신 주소를 붙여 넣으면 국내외 쇼핑몰 목록과 대조해 가입한 곳을 찾아 준다. 회원카드처럼 놓인 쇼핑몰을 선택하면 한 곳씩 탈퇴 전 체크리스트와 절차를 안내하고 완료 도장을 찍는다. 계정 정리, 회원 탈퇴 관리, 개인정보 정리 도구.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;800&family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool, calm and exact
+   IDEA a wallet of membership cards; each finished one gets a red "탈퇴" stamp
+   PICTURE the card grid itself, opening the page under a cobalt band with live counts
+   COLOUR cobalt #1f35d6 band, white cards, stamp red #e8402a, ink #14152b
+   TYPE Gothic A1 800 titles + IBM Plex Sans KR text
+   LAYOUT laptop: band (title left, counts right) → finder panel → card grid → sticky action bar; phone: stacked, grid 2 columns */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5fb,#0c0e26);--card:light-dark(#fff,#171a40);--ink:light-dark(#14152b,#eef0ff);--mute:light-dark(#5b5f7d,#a6aad0);--line:light-dark(#d9dcee,#2c3066);--co:#1f35d6;--co2:light-dark(#1f35d6,#8d9bff);--red:#e8402a;--ok:light-dark(#0f7a4a,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;padding-bottom:96px}
+h1,h2,h3{font-family:"Gothic A1","IBM Plex Sans KR",sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
+.top{background:var(--co);color:#fff;padding-block:28px 72px}
+.top .wrap{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:flex-end;justify-content:space-between}
+.top h1{font-size:clamp(30px,4.6vw,46px);text-wrap:balance}
+.top p{margin:8px 0 0;max-width:34em;color:#dfe3ff}
+.counts{display:flex;gap:28px}
+.counts div{text-align:right}
+.counts b{display:block;font:800 clamp(34px,5vw,52px)/1 "Gothic A1",sans-serif;font-variant-numeric:tabular-nums}
+.counts span{font-size:14px;color:#dfe3ff;white-space:nowrap}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:-48px;position:relative;padding:18px 20px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tab{font:600 15px/1 inherit;font-family:inherit;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;min-height:44px}
+.tab[aria-selected=true]{background:var(--co);border-color:var(--co);color:#fff}
+.pane{display:none}.pane.on{display:block}
+.pane p{margin:0 0 10px;color:var(--mute);font-size:15px}
+.pane ol{margin:0 0 12px;padding-left:1.3em;color:var(--mute);font-size:15px}
+textarea,input[type=text]{width:100%;font:16px/1.4 inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{min-height:96px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.btn{font:600 15px/1 inherit;font-family:inherit;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.btn.pri{background:var(--co);border-color:var(--co);color:#fff}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,.tab:focus-visible,.cardx:focus-visible{outline:3px solid #ffb703;outline-offset:2px}
+.file{position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.note{font-size:14px;color:var(--mute)}
+.msg{font-size:15px;color:var(--ok);font-weight:600}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:28px 0 12px}
+.bar h2{font-size:24px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{font:600 14px/1 inherit;font-family:inherit;min-height:40px;padding:0 12px;border:0;background:var(--card);color:var(--mute);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.cardx{position:relative;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 14px 12px;cursor:pointer;min-height:118px;display:flex;flex-direction:column;gap:4px;overflow:hidden;transition:transform .15s}
+.cardx::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--line)}
+.cardx.found::before{background:var(--co2)}
+.cardx.sel{border-color:var(--co2);box-shadow:0 0 0 2px var(--co2) inset}
+.cardx.sel .box{background:var(--co2);border-color:var(--co2)}
+.cardx.sel .box::after{content:"";position:absolute;left:6px;top:2px;width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.box{position:absolute;right:12px;top:12px;width:22px;height:22px;border:2px solid var(--line);border-radius:6px}
+.cardx h3{font-size:18px;padding-right:30px}
+.dom{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.tags{margin-top:auto;display:flex;flex-wrap:wrap;gap:4px}
+.tag{font-size:13px;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--co2) 14%,transparent);color:var(--co2);white-space:nowrap}
+.tag.g{background:color-mix(in srgb,var(--mute) 14%,transparent);color:var(--mute)}
+.cardx.done{opacity:.72}
+.stamp{position:absolute;right:10px;bottom:14px;transform:rotate(-12deg);border:3px solid var(--red);color:var(--red);font:800 17px/1 "Gothic A1",sans-serif;padding:5px 8px;border-radius:6px;letter-spacing:.04em;background:color-mix(in srgb,var(--card) 70%,transparent)}
+.stamp.skip{border-color:var(--mute);color:var(--mute)}
+.empty{grid-column:1/-1;padding:28px;text-align:center;color:var(--mute);border:1.5px dashed var(--line);border-radius:14px}
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);z-index:5}
+.dock .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding-block:12px}
+.dock b{font-size:17px}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:36px}
+.tip{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.tip h3{font-size:18px;margin-bottom:6px}
+.tip p,.tip ul{margin:0;font-size:15px;color:var(--mute)}
+.tip ul{padding-left:1.2em}
+a{color:var(--co2)}
+.modal{position:fixed;inset:0;background:rgba(8,10,30,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal.on{display:flex}
+.sheet{background:var(--card);color:var(--ink);border-radius:18px;width:min(560px,100%);max-height:calc(100% - 16px);overflow:auto;padding:22px}
+.prog{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin:6px 0 16px}
+.prog i{display:block;height:100%;background:var(--co2);transition:width .3s}
+.sheet h2{font-size:30px}
+.sheet .dom{font-size:15px;margin-bottom:12px}
+.steps{margin:0 0 14px;padding-left:1.3em}
+.steps li{margin-bottom:6px}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--co2)}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:8px 14px 10px;margin:0 0 14px}
+legend{font-weight:600;padding:0 6px}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cardx{padding:12px 10px 10px}.cardx h3{font-size:16px}.counts{gap:18px;width:100%;justify-content:space-between}.counts div{text-align:left}.top{padding-block:22px 64px}}
+@media(prefers-reduced-motion:reduce){.cardx,.prog i{transition:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div><h1>쇼핑몰 탈퇴 정리함</h1><p>가입한 쇼핑몰을 찾아 한 화면에서 고르고, 한 곳씩 탈퇴를 끝내 보세요. 불러온 파일과 텍스트는 이 브라우저 안에서만 읽고 어디에도 보내지 않습니다.</p></div>
+  <div class="counts"><div><b id="cFound">0</b><span>가입 발견</span></div><div><b id="cSel">0</b><span>선택</span></div><div><b id="cDone">0</b><span>탈퇴 완료</span></div></div>
+</div></header>
+
+<main class="wrap">
+<section class="panel" aria-label="가입한 사이트 찾기">
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" data-p="pw" id="tab-pw">비밀번호 목록으로 찾기</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="mail" id="tab-mail">메일 주소로 찾기</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="add" id="tab-add">직접 추가</button>
+  </div>
+  <div class="pane on" id="p-pw">
+    <p>브라우저에 저장된 로그인 목록이 가장 정확합니다. CSV로 내보낸 뒤 불러오면 사이트 주소만 골라 대조하고, 비밀번호는 저장하지 않습니다.</p>
+    <ol><li>Chrome: 설정 → 비밀번호 관리자 → 설정 → 비밀번호 내보내기</li><li>삼성 인터넷·Edge·Firefox도 설정의 비밀번호 메뉴에서 CSV 내보내기</li><li>확인이 끝나면 내보낸 CSV 파일은 꼭 삭제하세요</li></ol>
+    <div class="row"><label class="btn pri file">CSV 파일 불러오기<input type="file" id="csv" accept=".csv,text/csv,text/plain"></label><span class="msg" id="msgPw" role="status"></span></div>
+  </div>
+  <div class="pane" id="p-mail">
+    <p>메일함에서 <b>“가입을 환영”</b>, <b>“회원가입 완료”</b>, <b>“주문”</b>으로 검색한 결과의 보낸 사람 목록이나 본문을 그대로 붙여 넣으세요. 주소 속 도메인을 찾아 대조합니다.</p>
+    <textarea id="mailTxt" placeholder="예) 쿠팡 &lt;no-reply@coupang.com&gt;, help@kurly.com ..."></textarea>
+    <div class="row"><button class="btn pri" id="scanMail">찾기</button><span class="msg" id="msgMail" role="status"></span></div>
+    <div id="unknown"></div>
+  </div>
+  <div class="pane" id="p-add">
+    <p>목록에 없는 쇼핑몰은 주소로 추가하세요.</p>
+    <div class="row"><input type="text" id="addName" placeholder="이름 (예: 동네 꽃집몰)" style="flex:1 1 180px"><input type="text" id="addDom" placeholder="주소 (예: flowershop.co.kr)" style="flex:1 1 200px"><button class="btn pri" id="addBtn">추가</button></div>
+    <span class="msg" id="msgAdd" role="status"></span>
+  </div>
+</section>
+
+<div class="bar">
+  <h2 id="listTitle">가입한 쇼핑몰</h2>
+  <div class="row" style="margin:0">
+    <input type="text" id="q" placeholder="이름 검색" style="width:150px">
+    <div class="seg"><button id="vFound" aria-pressed="true">발견된 곳</button><button id="vAll" aria-pressed="false">전체 목록</button></div>
+  </div>
+</div>
+<p class="note" id="sample" hidden>지금 보이는 발견 표시는 예시입니다. 위에서 직접 불러오면 바뀝니다. <button class="btn" id="clearSample" style="min-height:36px;margin-left:6px">예시 지우기</button></p>
+<div class="grid" id="grid"></div>
+
+<section class="tips">
+  <div class="tip"><h3>탈퇴 전에 확인할 것</h3><ul><li>남은 적립금·포인트·쿠폰은 탈퇴 즉시 사라집니다</li><li>배송·환불·교환이 진행 중이면 탈퇴가 막힙니다</li><li>멤버십·정기배송 같은 구독을 먼저 해지하세요</li><li>등록된 카드·간편결제를 지우세요</li></ul></div>
+  <div class="tip"><h3>소셜 로그인으로 가입했다면</h3><p>카카오·네이버·애플·구글로 가입한 곳은 사이트에서 탈퇴한 뒤, 각 계정 설정의 “연결된 서비스”에서 연결도 끊어 주세요. 그 목록 자체도 가입한 곳을 찾는 좋은 단서입니다.</p></div>
+  <div class="tip"><h3>기억나지 않는 가입처</h3><p>본인확인(휴대폰·아이핀)으로 가입한 사이트는 한국인터넷진흥원의 <a href="https://www.eprivacy.go.kr" target="_blank" rel="noopener">e프라이버시 클린서비스</a>(eprivacy.go.kr)에서 조회하고 탈퇴를 요청할 수 있습니다.</p></div>
+</section>
+</main>
+
+<div class="dock"><div class="wrap">
+  <div><b id="dockTxt">선택한 쇼핑몰이 없습니다</b><div class="note">카드를 눌러 탈퇴할 곳을 고르세요</div></div>
+  <div class="row" style="margin:0"><button class="btn" id="selAll">발견된 곳 모두 선택</button><button class="btn" id="selNone">선택 해제</button><button class="btn red" id="start" disabled>탈퇴 시작</button></div>
+</div></div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mName"><div class="sheet" id="sheet"></div></div>
+
+<script>
+{
+const SITES=[
+["coupang","쿠팡","종합몰",["coupang.com"]],["gmarket","G마켓","오픈마켓",["gmarket.co.kr"]],["auction","옥션","오픈마켓",["auction.co.kr"]],["11st","11번가","오픈마켓",["11st.co.kr"]],["ssg","SSG닷컴","종합몰",["ssg.com","emart.com"]],["lotteon","롯데ON","종합몰",["lotteon.com","lotte.com"]],["naver","네이버 쇼핑","오픈마켓",["shopping.naver.com","smartstore.naver.com"]],["wemakeprice","위메프","오픈마켓",["wemakeprice.com"]],["tmon","티몬","오픈마켓",["tmon.co.kr"]],["interpark","인터파크","종합몰",["interpark.com"]],["kurly","컬리","식품",["kurly.com"]],["oasis","오아시스마켓","식품",["oasis.co.kr"]],["musinsa","무신사","패션",["musinsa.com"]],["29cm","29CM","패션",["29cm.co.kr"]],["wconcept","W컨셉","패션",["wconcept.co.kr"]],["zigzag","지그재그","패션",["zigzag.kr"]],["ably","에이블리","패션",["a-bly.com"]],["kream","KREAM","패션",["kream.co.kr"]],["oliveyoung","올리브영","뷰티",["oliveyoung.co.kr"]],["ohou","오늘의집","리빙",["ohou.se"]],["10x10","텐바이텐","리빙",["10x10.co.kr"]],["daiso","다이소몰","리빙",["daisomall.co.kr"]],["hmall","현대Hmall","홈쇼핑",["hmall.com"]],["gsshop","GS SHOP","홈쇼핑",["gsshop.com"]],["cjonstyle","CJ온스타일","홈쇼핑",["cjonstyle.com"]],["himart","롯데하이마트","가전",["e-himart.co.kr"]],["bunjang","번개장터","중고",["bunjang.co.kr"]],["yes24","YES24","도서",["yes24.com"]],["aladin","알라딘","도서",["aladin.co.kr"]],["kyobo","교보문고","도서",["kyobobook.co.kr"]],["ali","알리익스프레스","해외",["aliexpress.com","aliexpress.us"]],["temu","테무","해외",["temu.com"]],["shein","SHEIN","해외",["shein.com"]],["amazon","아마존","해외",["amazon.com"]],["iherb","아이허브","해외",["iherb.com"]]
+].map(([id,name,cat,doms])=>({id,name,cat,doms}));
+const KEY="shopexit.v1";
+const SRC={pw:"비밀번호 목록",mail:"메일",add:"직접 추가",ex:"예시"};
+let st={found:{},sel:[],status:{},custom:[],view:"found",sample:false};
+let had=false;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s){st={...st,...s};had=true}}catch(e){}
+if(!had){["coupang","kurly","musinsa","11st","ali","ohou","tmon"].forEach(id=>st.found[id]="ex");st.status.tmon="done";st.sel=["musinsa","ali"];st.sample=true}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const all=()=>SITES.concat(st.custom);
+const byId=id=>all().find(s=>s.id===id);
+const domainsIn=t=>[...new Set((t.toLowerCase().match(/(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}/g)||[]).map(d=>d.replace(/^www\.|^m\./,"")))];
+const matchSite=d=>all().find(s=>s.doms.some(x=>d===x||d.endsWith("."+x)));
+
+function detect(text,src){
+  if(st.sample){st.found={};st.sel=[];st.status={};st.sample=false}
+  const doms=domainsIn(text),hit=new Set(),miss=[];
+  doms.forEach(d=>{const s=matchSite(d);if(s){hit.add(s.id);if(!st.found[s.id])st.found[s.id]=src}else miss.push(d)});
+  st.view="found";save();render();return{hit:hit.size,miss};
+}
+function render(){
+  const q=$("q").value.trim().toLowerCase();
+  const list=all().filter(s=>(st.view==="all"||st.found[s.id])&&(!q||s.name.toLowerCase().includes(q)||s.doms.join(" ").includes(q)));
+  list.sort((a,b)=>(!!st.found[b.id]-!!st.found[a.id])||((st.status[a.id]==="done")-(st.status[b.id]==="done")));
+  $("grid").innerHTML=list.length?list.map(s=>{
+    const f=st.found[s.id],sel=st.sel.includes(s.id),stt=st.status[s.id];
+    return `<button class="cardx${f?" found":""}${sel?" sel":""}${stt==="done"?" done":""}" data-id="${esc(s.id)}" aria-pressed="${sel}">
+      <span class="box"></span><h3>${esc(s.name)}</h3><span class="dom">${esc(s.doms[0])}</span>
+      <span class="tags"><span class="tag g">${esc(s.cat)}</span>${f?`<span class="tag">${esc(SRC[f]||f)}</span>`:""}</span>
+      ${stt==="done"?'<span class="stamp">탈퇴</span>':stt==="later"?'<span class="stamp skip">보류</span>':""}</button>`}).join("")
+    :`<div class="empty">${st.view==="found"?"아직 발견된 쇼핑몰이 없습니다. 위에서 비밀번호 목록이나 메일 주소를 불러오거나, ‘전체 목록’에서 직접 고르세요.":"검색 결과가 없습니다."}</div>`;
+  const nf=Object.keys(st.found).length,todo=st.sel.filter(id=>st.status[id]!=="done");
+  $("cFound").textContent=nf;$("cSel").textContent=st.sel.length;$("cDone").textContent=Object.values(st.status).filter(v=>v==="done").length;
+  $("vFound").setAttribute("aria-pressed",st.view==="found");$("vAll").setAttribute("aria-pressed",st.view==="all");
+  $("listTitle").textContent=st.view==="found"?"가입한 쇼핑몰":"전체 쇼핑몰";
+  $("dockTxt").textContent=st.sel.length?`${st.sel.length}곳 선택 · 남은 탈퇴 ${todo.length}곳`:"선택한 쇼핑몰이 없습니다";
+  $("start").disabled=!todo.length;$("start").textContent=todo.length?`${todo.length}곳 탈퇴 시작`:"탈퇴 시작";
+  $("sample").hidden=!st.sample;
+}
+
+/* queue */
+let queue=[],qi=0;
+function openQueue(){queue=st.sel.filter(id=>st.status[id]!=="done");qi=0;if(queue.length){$("modal").classList.add("on");step()}}
+function closeQueue(){$("modal").classList.remove("on");render()}
+function step(){
+  if(qi>=queue.length){
+    const done=queue.filter(id=>st.status[id]==="done").length,later=queue.length-done;
+    $("sheet").innerHTML=`<h2 id="mName">정리 끝</h2><p>이번에 <b>${done}곳</b>을 탈퇴했습니다.${later?` 보류한 ${later}곳은 다시 ‘탈퇴 시작’을 누르면 이어서 할 수 있어요.`:""}</p>
+      <p class="note">카카오·네이버 등 소셜 로그인으로 가입한 곳은 해당 계정의 “연결된 서비스”에서도 연결을 끊어 주세요.</p>
+      <div class="row"><button class="btn pri" data-a="close">닫기</button></div>`;return}
+  const s=byId(queue[qi]),url="https://"+s.doms[0];
+  const search="https://www.google.com/search?q="+encodeURIComponent(s.name+" 회원탈퇴 방법");
+  $("sheet").innerHTML=`<div class="note">${qi+1} / ${queue.length}</div><div class="prog"><i style="width:${qi/queue.length*100}%"></i></div>
+    <h2 id="mName">${esc(s.name)}</h2><div class="dom">${esc(s.doms[0])} · ${esc(s.cat)}</div>
+    <fieldset><legend>탈퇴 전 확인</legend>
+      ${["남은 적립금·포인트·쿠폰을 썼거나 포기한다","진행 중인 주문·환불·교환이 없다","멤버십·정기배송 구독을 해지했다","주문 내역·영수증이 필요하면 저장했다"].map((t,i)=>`<label class="chk"><input type="checkbox" id="c${i}">${t}</label>`).join("")}
+    </fieldset>
+    <ol class="steps"><li><a href="${esc(url)}" target="_blank" rel="noopener">${esc(s.name)} 열기</a>에서 로그인합니다 (앱보다 PC·모바일 웹이 메뉴 찾기가 쉽습니다)</li>
+      <li>마이페이지 → 회원정보 또는 설정 → <b>회원탈퇴</b>로 들어갑니다</li>
+      <li>본인 확인과 탈퇴 사유를 고르고 마칩니다. 메뉴가 안 보이면 <a href="${esc(search)}" target="_blank" rel="noopener">탈퇴 방법 검색</a></li></ol>
+    <div class="row"><button class="btn red" data-a="done">탈퇴 완료</button><button class="btn" data-a="later">나중에</button>${qi?'<button class="btn" data-a="prev">이전</button>':""}<button class="btn" data-a="close" style="margin-left:auto">그만하기</button></div>`;
+}
+$("sheet").addEventListener("click",e=>{
+  const a=e.target.closest("[data-a]")?.dataset.a;if(!a)return;
+  if(a==="close")return closeQueue();
+  if(a==="prev"){qi=Math.max(0,qi-1);return step()}
+  st.status[queue[qi]]=a;save();qi++;step();
+});
+$("modal").addEventListener("click",e=>{if(e.target.id==="modal")closeQueue()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("modal").classList.contains("on"))closeQueue()});
+
+/* controls */
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",x===t));
+  document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.id==="p-"+t.dataset.p));
+}));
+$("csv").addEventListener("change",e=>{
+  const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{const t=String(r.result).split(/\r?\n/).map(l=>l.split(",").slice(0,2).join(" ")).join("\n");const {hit}=detect(t,"pw");$("msgPw").textContent=`쇼핑몰 ${hit}곳을 찾았습니다.`;e.target.value=""};
+  r.readAsText(f);
+});
+$("scanMail").addEventListener("click",()=>{
+  const {hit,miss}=detect($("mailTxt").value,"mail");
+  $("msgMail").textContent=`쇼핑몰 ${hit}곳을 찾았습니다.`;
+  const skip=/^(gmail|naver|daum|hanmail|kakao|nate|outlook|hotmail|icloud|yahoo|google)\.|^(gmail|naver|daum)\.(com|net)$/;
+  const u=[...new Set(miss.filter(d=>!skip.test(d)))].slice(0,12);
+  $("unknown").innerHTML=u.length?`<p class="note" style="margin-top:12px">목록에 없는 도메인입니다. 쇼핑몰이면 눌러서 추가하세요.</p><div class="row">${u.map(d=>`<button class="btn" data-d="${esc(d)}">+ ${esc(d)}</button>`).join("")}</div>`:"";
+});
+function addCustom(name,dom,src){
+  dom=domainsIn(dom)[0];if(!dom)return false;
+  let s=matchSite(dom);
+  if(!s){s={id:"c-"+dom,name:name||dom,cat:"직접 추가",doms:[dom]};st.custom.push(s)}
+  if(st.sample){st.found={};st.sel=[];st.status={};st.sample=false}
+  st.found[s.id]=st.found[s.id]||src;if(!st.sel.includes(s.id))st.sel.push(s.id);save();render();return s;
+}
+$("unknown").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(b&&addCustom("",b.dataset.d,"mail"))b.remove()});
+$("addBtn").addEventListener("click",()=>{const s=addCustom($("addName").value.trim(),$("addDom").value,"add");$("msgAdd").textContent=s?`${s.name}을(를) 추가하고 선택했습니다.`:"주소 형식을 확인하세요 (예: shop.co.kr)";if(s){$("addName").value="";$("addDom").value=""}});
+$("grid").addEventListener("click",e=>{
+  const c=e.target.closest(".cardx");if(!c)return;const id=c.dataset.id;
+  st.sel=st.sel.includes(id)?st.sel.filter(x=>x!==id):[...st.sel,id];
+  if(!st.found[id])st.found[id]="add";
+  if(st.status[id]==="later")delete st.status[id];
+  save();render();
+});
+$("q").addEventListener("input",render);
+$("vFound").addEventListener("click",()=>{st.view="found";save();render()});
+$("vAll").addEventListener("click",()=>{st.view="all";save();render()});
+$("selAll").addEventListener("click",()=>{st.sel=Object.keys(st.found).filter(id=>st.status[id]!=="done");save();render()});
+$("selNone").addEventListener("click",()=>{st.sel=[];save();render()});
+$("start").addEventListener("click",openQueue);
+$("clearSample").addEventListener("click",()=>{st.found={};st.sel=[];st.status={};st.sample=false;save();render()});
+render();
+}
+</script>
+</body>
+</html>
